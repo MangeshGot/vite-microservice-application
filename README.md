@@ -111,16 +111,36 @@ Ensure the `image` fields in both deployment manifests reference your Docker Hub
   image: mangeshforstudy/microservice-second:v2.0.0
   ```
 
-### Step 3: Install AWS Load Balancer Controller
+### Step 3: Configure IAM and Install AWS Load Balancer Controller
 Because your ingress configuration specifies `kubernetes.io/ingress.class: alb`, EKS requires the **AWS Load Balancer Controller** to provision the ALB.
 
-1. **Associate IAM Role**: Ensure the IAM role ARN specified in [service-account.yaml](file:///home/mangesh/Documents/vite-microservice-application/Microservice-1/k8s/service-account.yaml#L7) has the required ALB creation policies.
-2. **Apply the Service Account**:
+1. **Create Identity Provider**:
+   - Create an IAM OIDC Identity Provider for your EKS cluster using the 
+   **EKS cluster OpenID Connect provider URL**.
+   - Set the audience to `sts.amazonaws.com`.
+
+2. **Create IAM Role & Attach Policy**:
+   - Create an IAM role named `EKS-ALB-ROLE`.
+   - Download the IAM policy file for the AWS Load Balancer Controller:
+     ```bash
+     curl -O https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v2.14.1/docs/install/iam_policy.json
+     ```
+   - Create the IAM Policy in AWS using the downloaded `iam_policy.json` and attach it to the `EKS-ALB-ROLE` role.
+   - Update the **Trust Relationship** of `EKS-ALB-ROLE` using the cluster's OIDC URL ID to allow the service account to assume the role.
+
+3. **Apply the Service Account**:
+   - Associate the created IAM role to your Kubernetes service account by running:
+     ```bash
+     kubectl apply -f Microservice-1/k8s/service-account.yaml
+     ```
+
+4. **Install the Controller via Helm**:
    ```bash
-   kubectl apply -f Microservice-1/k8s/service-account.yaml
-   ```
-3. **Install the Controller via Helm**:
-   ```bash
+   # Add eks-charts repository
+   helm repo add eks https://aws.github.io/eks-charts
+   helm repo update
+
+   # Install the controller
    helm install aws-load-balancer-controller eks/aws-load-balancer-controller \
      -n kube-system \
      --set clusterName=<your-eks-cluster-name> \
