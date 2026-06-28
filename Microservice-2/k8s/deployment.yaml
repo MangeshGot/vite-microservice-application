@@ -16,6 +16,6 @@ spec:
     spec:
       containers:
         - name: microservice-2-container
-          image: mangeshforstudy/microservice-2:v1.0.1
+          image: mangeshforstudy/microservice-second:v2.0.0
           ports:
             - containerPort: 80

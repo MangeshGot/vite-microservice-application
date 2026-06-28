@@ -1,58 +1,123 @@
-To deploy this microfrontend architecture to **Amazon EKS (Elastic Kubernetes Service)**, you need to containerize the applications, push them to a registry, set up the AWS Load Balancer Controller, and apply the Kubernetes manifests.
+# Vite Microservice Application
 
-Here is the step-by-step deployment guide:
+This repository contains a modular microfrontend architecture implemented with React 19, TypeScript, and Vite. It is composed of a Host Shell container and an embedded Remote App widget designed to build and scale independently.
 
 ---
 
+## Architecture Diagram
+
+```mermaid
+graph TD
+    Client["Client (Browser)"] -- "http://<alb-dns-name>/" --> ALB["AWS Application Load Balancer (Ingress)"]
+    ALB -- "Path: /" --> Host["Microservice-1 (Host Shell) <br> Port 5173 / 8081"]
+    ALB -- "Path: /microservice-2-app/*" --> Remote["Microservice-2 (Remote App) <br> Port 5174 / 8082"]
+    Host -- "Loads bundle dynamically" --> Remote
+    Host -- "Broadcasts events (host-to-remote)" --> Remote
+    Remote -- "Triggers events (remote-to-host)" --> Host
+```
+
+---
+
+## Recent Refactoring & Renaming Summary
+
+We have recently completed a clean refactoring of the codebase to update naming conventions and unify configuration:
+
+1. **Directory Restructuring**:
+   - Renamed `micro-sample` directory to **`Microservice-1`** (Host Shell).
+   - Renamed `micro-sample2` directory to **`Microservice-2`** (Remote Standalone).
+2. **Application Metadata & UI Text**:
+   - Changed package identifiers, index.html page titles, navigation bars, headers, and logs inside components to refer to `Microservice-1` and `Microservice-2`.
+   - Renamed the custom web element mount target to `microservice-2-app`.
+3. **Docker Configurations**:
+   - Swapped out default tags to point to the `mangeshforstudy` repository space.
+   - Built and verified local images: `mangeshforstudy/microservice-first:v2.0.0` and `mangeshforstudy/microservice-second:v2.0.0`.
+4. **Unified Ingress Control**:
+   - Consolidated all path-based routing under **[Microservice-1/k8s/ingress.yaml](file:///home/mangesh/Documents/vite-microservice-application/Microservice-1/k8s/ingress.yaml)**.
+   - Deleted the redundant `ingress.yaml` file from `Microservice-2/k8s/` to avoid conflicts.
+
+---
+
+## Local Development
+
+### 1. Running Locally (Vite Dev Servers)
+First install dependencies in both directories, then start the dev servers:
+- **Microservice-1 (Host)**:
+  ```bash
+  cd Microservice-1 && npm install && npm run dev
+  # Serves the Control Center on http://localhost:5173/
+  ```
+- **Microservice-2 (Remote)**:
+  ```bash
+  cd Microservice-2 && npm install && npm run dev
+  # Serves the standalone widget on http://localhost:5174/microservice-2-app/
+  ```
+
+### 2. Running Locally (Docker Containers)
+You can run the built production Docker images locally on mapped ports:
+- **Microservice-1 (Host)**:
+  ```bash
+  docker run -d -p 8081:80 mangeshforstudy/microservice-first:v2.0.0
+  # Accessible via http://localhost:8081/
+  ```
+- **Microservice-2 (Remote)**:
+  ```bash
+  docker run -d -p 8082:80 mangeshforstudy/microservice-second:v2.0.0
+  # Accessible via http://localhost:8082/
+  ```
+
+---
+
+## Production Deployment to Amazon EKS
+
+To deploy this microfrontend architecture to **Amazon EKS**, follow this step-by-step guide:
+
 ### Step 1: Build and Push Docker Images
-First, you need to build the Docker images and push them to a container registry, such as **Amazon ECR** (Elastic Container Registry) or Docker Hub.
+First, you need to build the Docker images and push them to **Docker Hub** under your repository.
 
 1. **Build the images locally:**
    ```bash
-   # Build Host App (App 1)
-   docker build -t <your-registry>/micro-sample:v1.0.1 ./micro-sample
+   # Build Host App (Microservice-1)
+   docker build -t microservice-first:v2.0.0 ./Microservice-1
 
-   # Build Remote App (App 2)
-   docker build -t <your-registry>/micro-sample2:v1.0.1 ./micro-sample2
+   # Build Remote App (Microservice-2)
+   docker build -t microservice-second:v2.0.0 ./Microservice-2
    ```
 
-2. **Push the images to ECR:**
+2. **Tag and Push the images to Docker Hub:**
    ```bash
-   # Log in to your AWS ECR Registry
-   aws ecr get-login-password --region <region> | docker login --username AWS --password-stdin <aws_account_id>.dkr.ecr.<region>.amazonaws.com
+   # Log in to Docker Hub
+   docker login --username mangeshforstudy
 
-   # Tag and Push App 1
-   docker tag <your-registry>/micro-sample:v1.0.1 <aws_account_id>.dkr.ecr.<region>.amazonaws.com/micro-sample:v1.0.1
-   docker push <aws_account_id>.dkr.ecr.<region>.amazonaws.com/micro-sample:v1.0.1
+   # Tag the local images with Docker Hub repository path
+   docker tag microservice-first:v2.0.0 mangeshforstudy/microservice-first:v2.0.0
+   docker tag microservice-second:v2.0.0 mangeshforstudy/microservice-second:v2.0.0
 
-   # Tag and Push App 2
-   docker tag <your-registry>/micro-sample2:v1.0.1 <aws_account_id>.dkr.ecr.<region>.amazonaws.com/micro-sample2:v1.0.1
-   docker push <aws_account_id>.dkr.ecr.<region>.amazonaws.com/micro-sample2:v1.0.1
+   # Push Microservice-1
+   docker push mangeshforstudy/microservice-first:v2.0.0
+
+   # Push Microservice-2
+   docker push mangeshforstudy/microservice-second:v2.0.0
    ```
-
----
 
 ### Step 2: Update Image Paths in Manifests
-Update the `image` fields in both deployment manifests to reference your registry URLs:
+Ensure the `image` fields in both deployment manifests reference your Docker Hub repository:
 
-- In [micro-sample/k8s/deployment.yaml](file:///home/mangesh/Documents/sample/micro-sample/k8s/deployment.yaml#L19), update:
+- In [Microservice-1/k8s/deployment.yaml](file:///home/mangesh/Documents/vite-microservice-application/Microservice-1/k8s/deployment.yaml#L19), update:
   ```yaml
-  image: <aws_account_id>.dkr.ecr.<region>.amazonaws.com/micro-sample:v1.0.1
+  image: mangeshforstudy/microservice-first:v2.0.0
   ```
-- In [micro-sample2/k8s/deployment.yaml](file:///home/mangesh/Documents/sample/micro-sample2/k8s/deployment.yaml#L19), update:
+- In [Microservice-2/k8s/deployment.yaml](file:///home/mangesh/Documents/vite-microservice-application/Microservice-2/k8s/deployment.yaml#L19), update:
   ```yaml
-  image: <aws_account_id>.dkr.ecr.<region>.amazonaws.com/micro-sample2:v1.0.1
+  image: mangeshforstudy/microservice-second:v2.0.0
   ```
-
----
 
 ### Step 3: Install AWS Load Balancer Controller
 Because your ingress configuration specifies `kubernetes.io/ingress.class: alb`, EKS requires the **AWS Load Balancer Controller** to provision the ALB.
 
-1. **Associate IAM Role**: Ensure the IAM role ARN specified in [service-account.yaml](file:///home/mangesh/Documents/sample/micro-sample/k8s/service-account.yaml#L7) has the required ALB creation policies.
+1. **Associate IAM Role**: Ensure the IAM role ARN specified in [service-account.yaml](file:///home/mangesh/Documents/vite-microservice-application/Microservice-1/k8s/service-account.yaml#L7) has the required ALB creation policies.
 2. **Apply the Service Account**:
    ```bash
-   kubectl apply -f micro-sample/k8s/service-account.yaml
+   kubectl apply -f Microservice-1/k8s/service-account.yaml
    ```
 3. **Install the Controller via Helm**:
    ```bash
@@ -63,33 +128,30 @@ Because your ingress configuration specifies `kubernetes.io/ingress.class: alb`,
      --set serviceAccount.name=aws-load-balancer-controller
    ```
 
----
-
 ### Step 4: Deploy the Applications
 Apply the manifests to your EKS cluster. **Important**: Since we consolidated the path-based routing into the Host's ingress resource, we will only deploy the Host's ingress manifest.
 
 ```bash
-# 1. Deploy App 2 (Remote) resources
-kubectl apply -f micro-sample2/k8s/deployment.yaml
-kubectl apply -f micro-sample2/k8s/service.yaml
+# 1. Deploy Microservice-2 (Remote) resources
+kubectl apply -f Microservice-2/k8s/deployment.yaml
+kubectl apply -f Microservice-2/k8s/service.yaml
 
-# 2. Deploy App 1 (Host) resources
-kubectl apply -f micro-sample/k8s/deployment.yaml
-kubectl apply -f micro-sample/k8s/service.yaml
+# 2. Deploy Microservice-1 (Host) resources
+kubectl apply -f Microservice-1/k8s/deployment.yaml
+kubectl apply -f Microservice-1/k8s/service.yaml
 
 # 3. Deploy the unified Ingress (provisions the ALB and sets up routing)
-kubectl apply -f micro-sample/k8s/ingress.yaml
+kubectl apply -f Microservice-1/k8s/ingress.yaml
 ```
-
----
 
 ### Step 5: Verify the Deployment
 Once deployed, the AWS Load Balancer Controller will create an Application Load Balancer in your VPC.
 
 1. **Get the ALB DNS endpoint:**
    ```bash
-   kubectl get ingress micro-sample-ingress
+   kubectl get ingress microservice-1-ingress
    ```
 2. **Access the Application**:
-   - Entering the ALB address (`http://<alb-dns-name>/`) will serve the Host Shell (`micro-sample-service`).
-   - The Host Shell dynamically fetches the Remote bundle from `http://<alb-dns-name>/remote-app/assets/main.js`, which is routed to `micro-sample2-service` via the ALB.
+   - Entering the ALB address (`http://<alb-dns-name>/`) will serve the Host Shell (`microservice-1-service`).
+   - The Host Shell dynamically fetches the Remote bundle from `http://<alb-dns-name>/microservice-2-app/assets/main.js`, which is routed to `microservice-2-service` via the ALB.
+   - **Note**: Ensure you access the page using **`http`** and not `https`, as SSL certificates and listening port 443 are not configured.
