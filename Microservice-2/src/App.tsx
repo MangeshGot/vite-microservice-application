@@ -50,7 +50,7 @@ function App({ isEmbedded = false }: AppProps) {
         <div className="remote-widget-header">
           <div className="remote-title-group">
             <span className="remote-status-dot pulse"></span>
-            <span className="remote-badge">REMOTE COMPONENT (APP 2)</span>
+            <span className="remote-badge">REMOTE COMPONENT (MICROSERVICE-2)</span>
           </div>
           <div className="logos-row">
             <img src={viteLogo} className="logo-mini" alt="Vite" />
@@ -78,7 +78,7 @@ function App({ isEmbedded = false }: AppProps) {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
               </svg>
-              <h4>Logs from Host (App 1):</h4>
+              <h4>Logs from Host (Microservice-1):</h4>
             </div>
             {hostMessages.length === 0 ? (
               <div className="placeholder-text">Listening for host broadcasts...</div>
@@ -109,10 +109,10 @@ function App({ isEmbedded = false }: AppProps) {
         </div>
         <div className="nav-links">
           <a href={import.meta.env.DEV ? "http://localhost:5173/" : "/"} className="nav-link">
-            App 1 (Host Shell)
+            Microservice-1 (Host Shell)
           </a>
-          <a href={import.meta.env.DEV ? "http://localhost:5174/remote-app/" : "/remote-app/"} className="nav-link active">
-            App 2 (Remote Standalone)
+          <a href={import.meta.env.DEV ? "http://localhost:5174/microservice-2-app/" : "/microservice-2-app/"} className="nav-link active">
+            Microservice-2 (Remote Standalone)
           </a>
         </div>
       </nav>
@@ -122,14 +122,14 @@ function App({ isEmbedded = false }: AppProps) {
           <img src={viteLogo} className="logo-large" alt="Vite" />
           <img src={reactLogo} className="logo-large spin" alt="React" />
         </div>
-        <h1>Microfrontend App 2</h1>
+        <h1>Microservice-2</h1>
         <p className="subtitle">Running Standalone on Port 5174</p>
       </header>
 
       <main className="standalone-content">
         <div className="card">
           <h2>Interactive Remote Module</h2>
-          <p>This is the standalone view of the remote microfrontend. It can also be loaded inside App 1.</p>
+          <p>This is the standalone view of the remote microfrontend. It can also be loaded inside Microservice-1.</p>
           <button 
             type="button" 
             className="btn btn-secondary"
@@ -142,7 +142,7 @@ function App({ isEmbedded = false }: AppProps) {
         <div className="card text-left">
           <h3>Host Event Stream</h3>
           {hostMessages.length === 0 ? (
-            <p className="placeholder-text">No events received. Mount this app inside the Host to communicate.</p>
+            <p className="placeholder-text">No events received. Mount this app inside Microservice-1 to communicate.</p>
           ) : (
             <ul className="message-list">
               {hostMessages.map((msg, idx) => (

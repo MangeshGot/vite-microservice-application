@@ -31,8 +31,8 @@ class MicroSample2Element extends HTMLElement {
   }
 }
 
-if (!customElements.get('micro-sample2-app')) {
-  customElements.define('micro-sample2-app', MicroSample2Element);
+if (!customElements.get('microservice-2-app')) {
+  customElements.define('microservice-2-app', MicroSample2Element);
 }
 
 const rootEl = document.getElementById('remote-root');

@@ -1,21 +1,21 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: micro-sample2-deployment
+  name: microservice-2-deployment
   labels:
-    app: micro-sample2
+    app: microservice-2
 spec:
   replicas: 2 # Number of pods to run
   selector:
     matchLabels:
-      app: micro-sample2
+      app: microservice-2
   template:
     metadata:
       labels:
-        app: micro-sample2
+        app: microservice-2
     spec:
       containers:
-        - name: micro-sample2-container
-          image: mangeshforstudy/micro-sample2:v1.0.1
+        - name: microservice-2-container
+          image: mangeshforstudy/microservice-2:v1.0.1
           ports:
             - containerPort: 80

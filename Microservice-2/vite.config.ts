@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/remote-app/',
+  base: '/microservice-2-app/',
   plugins: [react()],
   server: {
     port: 5174,

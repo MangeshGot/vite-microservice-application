@@ -1,7 +1,7 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: micro-sample-ingress
+  name: microservice-2-ingress
   annotations:
     # 1. Specify the AWS ALB controller
     # Tells AWS to provision an Application Load Balancer (ALB).
@@ -31,7 +31,7 @@ spec:
             backend:
               service:
                 # Name of your Kubernetes Service
-                name: micro-sample-service
+                name: microservice-1-service
                 port:
                   # Port that your service is listening on
                   number: 80
