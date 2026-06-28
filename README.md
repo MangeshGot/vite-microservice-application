@@ -69,6 +69,9 @@ You can run the built production Docker images locally on mapped ports:
 
 ## Production Deployment to Amazon EKS
 
+> [!TIP]
+> If you need to provision the Amazon EKS cluster infrastructure first, you can reference the [EKS Deployment Terraform Script using modules](https://github.com/MangeshGot/AWS_Terraform_Script/tree/main/03_EKS_Deploy_using_modules).
+
 To deploy this microfrontend architecture to **Amazon EKS**, follow this step-by-step guide:
 
 ### Step 1: Build and Push Docker Images
