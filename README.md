@@ -178,3 +178,19 @@ Once deployed, the AWS Load Balancer Controller will create an Application Load 
    - Entering the ALB address (`http://<alb-dns-name>/`) will serve the Host Shell (`microservice-1-service`).
    - The Host Shell dynamically fetches the Remote bundle from `http://<alb-dns-name>/microservice-2-app/assets/main.js`, which is routed to `microservice-2-service` via the ALB.
    - **Note**: Ensure you access the page using **`http`** and not `https`, as SSL certificates and listening port 443 are not configured.
+
+### Step 6: Map Domain using Amazon Route 53 (Recommended)
+If your domain is registered in or uses Route 53 for DNS, the process is simple and highly efficient because you can use Alias Records.
+
+1. Open the Route 53 Console and go to **Hosted Zones**.
+2. Select your domain.
+3. Click **Create record**.
+4. Configure the record details:
+   - **Record name**: Leave it blank if you want the root domain (`example.com`), or enter `www` for `www.example.com`.
+   - **Record type**: Choose **A**.
+   - **Alias**: Toggle the Alias switch to **On**.
+5. **Route traffic to**:
+   - **Choose endpoint**: Select **Alias to Application and Classic Load Balancer**.
+   - **Choose Region**: Select the region where your Load Balancer was created (e.g., `us-east-1`).
+   - **Choose load balancer**: Select your Load Balancer from the list.
+6. Click **Create records**.
