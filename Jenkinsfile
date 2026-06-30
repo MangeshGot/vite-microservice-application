@@ -1,12 +1,15 @@
 pipeline {
     agent any
-    {
-        // Replace with your Docker Hub username
+    
+    environment {
         DOCKER_HUB_USER = 'mageshforstudy'
-        // This must match the ID of the credentials you added in Jenkins
         DOCKER_CREDENTIALS_ID = 'docker-hub-credentials'
-        // Name of your image
-        IMAGE_NAME = 'vite-microservice'
+        
+        // Match the repository naming conventions
+        IMAGE_FIRST = 'microservice-first'
+        IMAGE_SECOND = 'microservice-second'
+        
+        TAG = "${env.BUILD_NUMBER}"
     }
 
     stages {
@@ -15,44 +18,64 @@ pipeline {
                 checkout scm
             }
         }
-        stage('Build Docker Image'){
+        
+        stage('Build Docker Images') {
             steps {
                 script {
-                    dockerImage = docker.build("${DOCKER_HUB_USER}/${IMAGE_NAME}:${env.BUILD_ID}")
+                    // Parallel building saves pipeline execution time
+                    parallel(
+                        "Microservice 1": {
+                            dir('Microservice-1') {
+                                img1 = docker.build("${DOCKER_HUB_USER}/${IMAGE_FIRST}:${TAG}")
+                            }
+                        },
+                        "Microservice 2": {
+                            dir('Microservice-2') {
+                                img2 = docker.build("${DOCKER_HUB_USER}/${IMAGE_SECOND}:${TAG}")
+                            }
+                        }
+                    )
                 }
             }
         }
-        stage('Push to Docker Hub'){
-            steps{
+        
+        stage('Push to Docker Hub') {
+            steps {
                 script {
                     docker.withRegistry('', DOCKER_CREDENTIALS_ID) {
-                        dockerImage.push("${env.BUILD_ID}")
-                        dockerImage.push('latest')
+                        // Push Microservice-1 tags
+                        img1.push("${TAG}")
+                        img1.push('latest')
+                        
+                        // Push Microservice-2 tags
+                        img2.push("${TAG}")
+                        img2.push('latest')
                     }
                 }
             }
         }
-        stage('Update k8s Manifest') {
+        
+        stage('Update Manifests & Deploy') {
             steps { 
                 script {
-                    sh "sed -i 's|BUILD_TAG_PLACEHOLDER|${env.BUILD_NUMBER}|g' Microservice-2/k8s/deployment.yaml"
-                    sh "sed -i 's|BUILD_TAG_PLACEHOLDER|${env.BUILD_NUMBER}|g' Microservice-1/k8s/deployment.yaml"
+                    // 1. Substitute BUILD_TAG_PLACEHOLDER with the active Jenkins Build Number
+                    sh "sed -i 's|BUILD_TAG_PLACEHOLDER|${TAG}|g' Microservice-1/k8s/deployment.yaml"
+                    sh "sed -i 's|BUILD_TAG_PLACEHOLDER|${TAG}|g' Microservice-2/k8s/deployment.yaml"
                 }
             }
         }
     }
+    
     post {
         always {
-            sh "docker rmi ${DOCKER_HUB_USER}/${IMAGE_NAME}:${env.BUILD_ID}"
+            script {
+                // Secure cleanup prevents your Jenkins build agent's storage from filling up
+                sh "docker rmi ${DOCKER_HUB_USER}/${IMAGE_FIRST}:${TAG} || true"
+                sh "docker rmi ${DOCKER_HUB_USER}/${IMAGE_SECOND}:${TAG} || true"
+            }
         }
-        aborted {
-            echo "Current stage is: ${currentBuild.currentStage}"
-        }
-        failure {
-            echo "Current stage is: ${currentBuild.currentStage}"
-        }
-        success {
-            echo "Current stage is: ${currentBuild.currentStage}"
-        }
+        aborted { echo "Pipeline aborted at stage: ${currentBuild.currentStage}" }
+        failure { echo "Pipeline failed at stage: ${currentBuild.currentStage}" }
+        success { echo "Pipeline completed successfully!" }
     }
 }
