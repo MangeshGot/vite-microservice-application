@@ -1,0 +1,18 @@
+{{- if .Values.microservice1.enabled -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-{{ .Values.microservice1.name }}-service
+  labels:
+    {{- include "vite-microservice-app.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.microservice1.service.type }}
+  ports:
+    - port: {{ .Values.microservice1.service.port }}
+      targetPort: 80
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "vite-microservice-app.selectorLabels" . | nindent 4 }}
+    app: {{ .Values.microservice1.name }}
+{{- end }}

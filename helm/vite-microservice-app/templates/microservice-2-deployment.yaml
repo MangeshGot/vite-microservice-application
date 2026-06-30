@@ -1,0 +1,34 @@
+{{- if .Values.microservice2.enabled -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-{{ .Values.microservice2.name }}
+  labels:
+    {{- include "vite-microservice-app.labels" . | nindent 4 }}
+    app: {{ .Values.microservice2.name }}
+spec:
+  replicas: {{ .Values.microservice2.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "vite-microservice-app.selectorLabels" . | nindent 6 }}
+      app: {{ .Values.microservice2.name }}
+  template:
+    metadata:
+      labels:
+        {{- include "vite-microservice-app.selectorLabels" . | nindent 8 }}
+        app: {{ .Values.microservice2.name }}
+    spec:
+      serviceAccountName: {{ include "vite-microservice-app.serviceAccountName" . }}
+      containers:
+        - name: {{ .Values.microservice2.name }}
+          image: "{{ .Values.microservice2.image.repository }}:{{ .Values.microservice2.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.microservice2.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          {{- if .Values.microservice2.resources }}
+          resources:
+            {{- toYaml .Values.microservice2.resources | nindent 12 }}
+          {{- end }}
+{{- end }}

@@ -16,6 +16,6 @@ spec:
     spec:
       containers:
         - name: microservice-2-container
-          image: mangeshforstudy/microservice-second:v2.0.0
+          image: mangeshforstudy/microservice-second:BUILD_TAG_PLACEHOLDER
           ports:
             - containerPort: 80

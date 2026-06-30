@@ -1,0 +1,60 @@
+# Default values for vite-microservice-app.
+
+# Target namespace for documentation/informational purposes.
+# To enforce a namespace, deploy using helm: `helm install <release-name> . -n microservice`
+namespace: microservice
+
+# ServiceAccount configuration for both microservices
+serviceAccount:
+  create: true
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::487337210283:role/mangesh-cluster-pod-identity-role"
+  name: "microservice-service-account"
+
+microservice1:
+  enabled: true
+  name: microservice-1
+  replicaCount: 2
+  image:
+    repository: mangeshforstudy/microservice-first
+    tag: "v2.0.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 80
+  resources: {}
+    # limits:
+    #   cpu: 100m
+    #   memory: 128Mi
+    # requests:
+    #   cpu: 50m
+    #   memory: 64Mi
+
+microservice2:
+  enabled: true
+  name: microservice-2
+  replicaCount: 2
+  image:
+    repository: mangeshforstudy/microservice-second
+    tag: "v2.0.0"
+    pullPolicy: IfNotPresent
+  service:
+    type: ClusterIP
+    port: 80
+  resources: {}
+    # limits:
+    #   cpu: 100m
+    #   memory: 128Mi
+    # requests:
+    #   cpu: 50m
+    #   memory: 64Mi
+
+ingress:
+  enabled: true
+  className: "alb"
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+  # host: "" # Optional host header rule (e.g., app.example.com)

@@ -152,19 +152,45 @@ Because your ingress configuration specifies `kubernetes.io/ingress.class: alb`,
    ```
 
 ### Step 4: Deploy the Applications
+
+You can deploy the applications either by using the raw Kubernetes manifests or by using the newly created Helm chart.
+
+#### Option A: Deploying with Helm (Recommended)
+The Helm chart is located under [helm/vite-microservice-app](file:///home/mangesh/Documents/vite-microservice-application/helm/vite-microservice-app/). It packages both microservices, configures EKS Pod Identity / service accounts, and manages the unified ingress rules.
+
+1. **Deploy using Helm:**
+   Deploy to the `microservice` namespace (creates the namespace if it does not exist):
+   ```bash
+   helm install vite-app ./helm/vite-microservice-app -n microservice --create-namespace
+   ```
+
+2. **Customizing configurations:**
+   You can modify parameters in `helm/vite-microservice-app/values.yaml` or override them during install:
+   ```bash
+   helm install vite-app ./helm/vite-microservice-app \
+     -n microservice \
+     --create-namespace \
+     --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"="arn:aws:iam::487337210283:role/mangesh-cluster-pod-identity-role" \
+     --set microservice1.replicaCount=3
+   ```
+
+#### Option B: Deploying with raw Manifests
 Apply the manifests to your EKS cluster. **Important**: Since we consolidated the path-based routing into the Host's ingress resource, we will only deploy the Host's ingress manifest.
 
 ```bash
-# 1. Deploy Microservice-2 (Remote) resources
-kubectl apply -f Microservice-2/k8s/deployment.yaml
-kubectl apply -f Microservice-2/k8s/service.yaml
+# 1. Create the namespace (if needed)
+kubectl create namespace microservice
 
-# 2. Deploy Microservice-1 (Host) resources
-kubectl apply -f Microservice-1/k8s/deployment.yaml
-kubectl apply -f Microservice-1/k8s/service.yaml
+# 2. Deploy Microservice-2 (Remote) resources
+kubectl apply -f Microservice-2/k8s/deployment.yaml -n microservice
+kubectl apply -f Microservice-2/k8s/service.yaml -n microservice
 
-# 3. Deploy the unified Ingress (provisions the ALB and sets up routing)
-kubectl apply -f Microservice-1/k8s/ingress.yaml
+# 3. Deploy Microservice-1 (Host) resources
+kubectl apply -f Microservice-1/k8s/deployment.yaml -n microservice
+kubectl apply -f Microservice-1/k8s/service.yaml -n microservice
+
+# 4. Deploy the unified Ingress (provisions the ALB and sets up routing)
+kubectl apply -f Microservice-1/k8s/ingress.yaml -n microservice
 ```
 
 ### Step 5: Verify the Deployment
@@ -172,11 +198,15 @@ Once deployed, the AWS Load Balancer Controller will create an Application Load 
 
 1. **Get the ALB DNS endpoint:**
    ```bash
-   kubectl get ingress microservice-1-ingress
+   # If you deployed using Helm:
+   kubectl get ingress vite-app-ingress -n microservice
+
+   # If you deployed using raw manifests:
+   kubectl get ingress microservice-1-ingress -n microservice
    ```
 2. **Access the Application**:
-   - Entering the ALB address (`http://<alb-dns-name>/`) will serve the Host Shell (`microservice-1-service`).
-   - The Host Shell dynamically fetches the Remote bundle from `http://<alb-dns-name>/microservice-2-app/assets/main.js`, which is routed to `microservice-2-service` via the ALB.
+   - Entering the ALB address (`http://<alb-dns-name>/`) will serve the Host Shell.
+   - The Host Shell dynamically fetches the Remote bundle from `http://<alb-dns-name>/microservice-2-app/assets/main.js`, which is routed to the Remote Service via the ALB.
    - **Note**: Ensure you access the page using **`http`** and not `https`, as SSL certificates and listening port 443 are not configured.
 
 ### Step 6: Map Domain using Amazon Route 53 (Recommended)
