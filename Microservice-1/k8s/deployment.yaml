@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: microservice-1-deployment
+  labels:
+    app: microservice-1
+spec:
+  replicas: 2 # Number of pods to run
+  selector:
+    matchLabels:
+      app: microservice-1
+  template:
+    metadata:
+      labels:
+        app: microservice-1
+    spec:
+      containers:
+        - name: microservice-1-container
+          image: mangeshforstudy/microservice-first:BUILD_TAG_PLACEHOLDER
+          ports:
+            - containerPort: 80

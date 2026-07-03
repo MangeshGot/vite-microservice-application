@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: microservice-1-service
+spec:
+  selector:
+    app: microservice-1
+  ports:
+    - protocol: TCP
+      port: 80 # Port the Service listens on
+      targetPort: 80 # Port your Nginx container is listening on
+  type: ClusterIP # This tells EKS to create an AWS Load Balancer for you
+
