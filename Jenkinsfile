@@ -15,10 +15,15 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                checkout scm
+                checkout scmGit (
+                    branch: [[name: 'main']],
+                    userRemoteConfigs:[[
+                    credentialsId: 'github-creds',
+                    url: 'https://github.com/MangeshGot/vite-microservice-application.git'
+                    ]]
+                )
             }
         }
-        
         stage('Build Docker Images') {
             steps {
                 script {
